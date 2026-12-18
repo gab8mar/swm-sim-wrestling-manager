@@ -1,8 +1,11 @@
 extends Node
-## Gestor central de base de datos SQLite usando el plugin nativo godot-sqlite.
+## Gestor central de base de datos SQLite usando el plugin nativo godot-sqlite (v2).
 
 const SCHEMA_PATH := "res://data/schema.sql"
-const DEFAULT_DB_USER_PATH := "user://swm_core.db"
+const DEFAULT_DB_USER_PATH := "user://swm_master.db"
+
+var active_save_path: String = ""
+var active_company_id: int = -1
 
 var _db: SQLite = null
 var _db_path: String = ""
@@ -82,7 +85,6 @@ func apply_migrations() -> bool:
 	var raw_sql := file.get_as_text()
 	file.close()
 
-	# Limpiar comentarios de línea '--' y separar cada sentencia ';'
 	var clean_lines: PackedStringArray = []
 	for line in raw_sql.split("\n"):
 		var trimmed := line.strip_edges()
@@ -99,9 +101,32 @@ func apply_migrations() -> bool:
 			push_error("DBManager: error en migración SQL: %s | %s" % [_db.error_message, sql])
 			return false
 
-	execute("INSERT OR IGNORE INTO schema_meta (key, value) VALUES (?, ?);", ["schema_version", "1"])
+	# Migraciones incrementales v1 -> v2 para bases de datos ya existentes
+	_ensure_column("brands", "category", "TEXT NOT NULL DEFAULT 'MAIN'")
+	_ensure_column("brands", "color_hex", "TEXT NOT NULL DEFAULT '#FFE600'")
+	_ensure_column("brands", "logo_key", "TEXT NOT NULL DEFAULT 'default'")
+	_ensure_column("brands", "match_count", "INTEGER NOT NULL DEFAULT 4")
+
+	_ensure_column("wrestlers", "agility", "INTEGER NOT NULL DEFAULT 50")
+	_ensure_column("wrestlers", "jumping", "INTEGER NOT NULL DEFAULT 50")
+	_ensure_column("wrestlers", "loyalty", "INTEGER NOT NULL DEFAULT 50")
+	_ensure_column("wrestlers", "enemity", "INTEGER NOT NULL DEFAULT 0")
+	_ensure_column("wrestlers", "wants_change", "INTEGER NOT NULL DEFAULT 0")
+	_ensure_column("wrestlers", "has_rumble_shot", "INTEGER NOT NULL DEFAULT 0")
+	_ensure_column("wrestlers", "wins", "INTEGER NOT NULL DEFAULT 0")
+	_ensure_column("wrestlers", "losses", "INTEGER NOT NULL DEFAULT 0")
+
+	set_db_meta("schema_version", "2")
 	execute("INSERT OR IGNORE INTO schema_meta (key, value) VALUES (?, ?);", ["current_week", "1"])
 	return true
+
+
+func _ensure_column(table: String, col_name: String, col_def_sql: String) -> void:
+	var cols: Array = query("PRAGMA table_info(\"%s\");" % table)
+	for c in cols:
+		if str(c.get("name", "")) == col_name:
+			return
+	execute("ALTER TABLE \"%s\" ADD COLUMN \"%s\" %s;" % [table, col_name, col_def_sql])
 
 
 func query(sql: String, bindings: Array = []) -> Array:
@@ -239,6 +264,10 @@ func create_company_with_brand(company_data: Dictionary, brand_name: String, sho
 		"name": brand_name,
 		"show_day": show_day,
 		"is_developmental": 0,
+		"category": "MAIN",
+		"color_hex": "#FFE600",
+		"logo_key": "default",
+		"match_count": 4,
 	})
 	if brand_id <= 0:
 		rollback()
@@ -304,6 +333,7 @@ func get_wrestler_brand_ids(wrestler_id: int) -> Array:
 
 func get_brands_with_company() -> Array:
 	return query(
-		"SELECT b.id, b.name, b.show_day, b.is_developmental, b.company_id, c.name AS company_name, c.country AS company_country "
+		"SELECT b.id, b.name, b.show_day, b.is_developmental, b.category, b.color_hex, b.logo_key, b.match_count, "
+		+ "b.company_id, c.name AS company_name, c.country AS company_country "
 		+ "FROM brands b INNER JOIN companies c ON c.id = b.company_id ORDER BY c.id ASC, b.id ASC;"
 	)

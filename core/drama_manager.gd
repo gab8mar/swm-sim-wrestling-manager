@@ -121,16 +121,19 @@ static func evaluate_locker_room(db: Node, company_id: int, booked_wrestler_ids:
 			continue
 		var happiness: int = int(w["happiness"]) + clean_bonus
 		var pop: int = int(w["popularity"])
+		var loyalty: int = int(w.get("loyalty", 50))
 		var was_booked: bool = booked_set.has(w_id)
 
-		if not was_booked and status == "MAIN_EVENT":
-			happiness -= 5
-			events.append("Ego en vestuario: %s (Main Event) molesto por quedar fuera de la cartelera." % str(w["gimmick_name"]))
-		elif not was_booked and pop >= 55:
-			happiness -= 4
-			events.append("Injusticia percibida: %s (Pop %d) siente favoritismo al no ser convocado." % [str(w["gimmick_name"]), pop])
-		elif not was_booked:
-			happiness -= 1
+		# Alta lealtad (>= 75) tolera quedar en perfil bajo mientras se impulsa a otros
+		if not was_booked and loyalty < 75:
+			if status == "MAIN_EVENT":
+				happiness -= 5
+				events.append("Ego en vestuario: %s (Main Event) molesto por quedar fuera de la cartelera." % str(w["gimmick_name"]))
+			elif pop >= 55:
+				happiness -= 4
+				events.append("Injusticia percibida: %s (Pop %d) siente favoritismo al no ser convocado." % [str(w["gimmick_name"]), pop])
+			else:
+				happiness -= 1
 
 		happiness = clampi(happiness, 0, 100)
 		db.update_row("wrestlers", w_id, {"happiness": happiness})

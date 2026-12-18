@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="beam1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFE600" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#050508"/>
+  <!-- Estructura truss básica -->
+  <rect x="140" y="40" width="1000" height="18" fill="#18181b" stroke="#2e2e32" stroke-width="2"/>
+  <polygon points="320,58 220,540 460,540" fill="url(#beam1)"/>
+  <polygon points="640,58 490,540 790,540" fill="url(#beam1)"/>
+  <polygon points="960,58 820,540 1060,540" fill="url(#beam1)"/>
+  <circle cx="320" cy="58" r="10" fill="#FFE600"/>
+  <circle cx="640" cy="58" r="12" fill="#FFE600"/>
+  <circle cx="960" cy="58" r="10" fill="#FFE600"/>
+  <!-- Pancarta indie -->
+  <rect x="470" y="135" width="340" height="58" rx="6" fill="#101010" stroke="#FFE600" stroke-width="2"/>
+  <text x="640" y="172" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="22" fill="#FFE600" letter-spacing="4">CIRCUITO INDIE</text>
+  <!-- Público moderado -->
+  <g fill="#16161c">
+    <circle cx="110" cy="480" r="18"/><circle cx="165" cy="472" r="18"/><circle cx="220" cy="485" r="18"/>
+    <circle cx="1060" cy="485" r="18"/><circle cx="1115" cy="472" r="18"/><circle cx="1170" cy="480" r="18"/>
+  </g>
+  <!-- Ring indie firme -->
+  <polygon points="270,515 1010,515 1075,630 205,630" fill="#1b1f2a" stroke="#334155" stroke-width="3"/>
+  <rect x="205" y="630" width="870" height="90" fill="#101014"/>
+  <rect x="205" y="630" width="870" height="14" fill="#FFE600" opacity="0.8"/>
+  <!-- Postes y cuerdas tensas -->
+  <rect x="262" y="355" width="16" height="175" fill="#1e293b" stroke="#FFE600" stroke-width="1.5"/>
+  <rect x="1002" y="355" width="16" height="175" fill="#1e293b" stroke="#FFE600" stroke-width="1.5"/>
+  <line x1="278" y1="380" x2="1002" y2="380" stroke="#f8fafc" stroke-width="4.5"/>
+  <line x1="278" y1="428" x2="1002" y2="428" stroke="#FFE600" stroke-width="4.5"/>
+  <line x1="278" y1="476" x2="1002" y2="476" stroke="#f8fafc" stroke-width="4.5"/>
+</svg>

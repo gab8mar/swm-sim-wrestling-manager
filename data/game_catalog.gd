@@ -1,6 +1,6 @@
 class_name GameCatalog
 extends RefCounted
-## Catálogo estático de territorios, niveles, movimientos, estilos y opciones 2D (Paper-Doll).
+## Catálogo estático de territorios, niveles, estipulaciones, movimientos y opciones 2D (Paper-Doll).
 
 const COUNTRIES: Array[String] = ["México", "Europa", "EE. UU.", "Japón"]
 
@@ -11,6 +11,8 @@ const COMPANY_TIERS: Array[Dictionary] = [
 		"budget": 15000,
 		"prestige": 15,
 		"gym_monthly_cost": 1000,
+		"stars": 1,
+		"difficulty": 1,
 	},
 	{
 		"code": "PROVINCIAL",
@@ -18,6 +20,8 @@ const COMPANY_TIERS: Array[Dictionary] = [
 		"budget": 45000,
 		"prestige": 30,
 		"gym_monthly_cost": 2200,
+		"stars": 2,
+		"difficulty": 2,
 	},
 	{
 		"code": "NATIONAL",
@@ -25,6 +29,8 @@ const COMPANY_TIERS: Array[Dictionary] = [
 		"budget": 180000,
 		"prestige": 55,
 		"gym_monthly_cost": 5000,
+		"stars": 3,
+		"difficulty": 3,
 	},
 	{
 		"code": "INTERNATIONAL",
@@ -32,6 +38,8 @@ const COMPANY_TIERS: Array[Dictionary] = [
 		"budget": 550000,
 		"prestige": 75,
 		"gym_monthly_cost": 9500,
+		"stars": 4,
+		"difficulty": 4,
 	},
 	{
 		"code": "WORLD",
@@ -39,6 +47,8 @@ const COMPANY_TIERS: Array[Dictionary] = [
 		"budget": 1500000,
 		"prestige": 92,
 		"gym_monthly_cost": 18000,
+		"stars": 5,
+		"difficulty": 5,
 	},
 ]
 
@@ -46,6 +56,58 @@ const TITLE_TIERS: Array[Dictionary] = [
 	{"code": "WORLD", "label": "Título Mundial"},
 	{"code": "MIDCARD", "label": "Título Midcard"},
 	{"code": "LOWCARD", "label": "Título Lowcard"},
+]
+
+const SHOW_CATEGORIES: Array[Dictionary] = [
+	{"code": "MAIN", "label": "Show Principal"},
+	{"code": "SECONDARY", "label": "Show Secundario"},
+	{"code": "DEVELOPMENTAL", "label": "Show Filial"},
+]
+
+const BRAND_COLORS: Array[Dictionary] = [
+	{"name": "Amarillo SWM", "hex": "#FFE600"},
+	{"name": "Rojo Carmesí", "hex": "#EF4444"},
+	{"name": "Azul Eléctrico", "hex": "#38BDF8"},
+	{"name": "Verde Esmeralda", "hex": "#22C55E"},
+	{"name": "Púrpura", "hex": "#A855F7"},
+	{"name": "Naranja", "hex": "#F97316"},
+]
+
+const STIPULATIONS: Array[String] = [
+	"1v1",
+	"Tag Team",
+	"Triple Threat",
+	"Fatal 4-Way",
+	"Ladder",
+	"TLC",
+	"Cage",
+	"Last Man Standing",
+	"Submission",
+	"Hell in a Cell",
+	"Royal Rumble",
+]
+
+const RING_TYPES: Array[String] = [
+	"Ring Clásico 4 Lados",
+	"Ring Hexagonal",
+	"Jaula de Acero",
+	"Celda Infernal",
+	"Sin Cuerdas (UWF)",
+]
+
+const ARENAS: Array[String] = [
+	"Gimnasio Local",
+	"Salón Indie",
+	"Coliseo Nacional",
+	"Estadio Mundial PPV",
+]
+
+const MODALITIES: Array[String] = [
+	"Normal (Pin / Rendición)",
+	"Sin Descalificación",
+	"Solo por Rendición",
+	"Eliminación",
+	"Batalla Real (Sobre la 3ra cuerda)",
 ]
 
 const WRESTLER_ROLES: Array[Dictionary] = [
@@ -184,6 +246,20 @@ static func get_tier_label(tier_code: String) -> String:
 		if item["code"] == tier_code:
 			return item["label"]
 	return tier_code
+
+
+static func format_stars(filled: int, total: int = 5) -> String:
+	var s := ""
+	for i in range(total):
+		s += "★" if i < filled else "☆"
+	return s
+
+
+static func get_category_label(cat_code: String) -> String:
+	for c in SHOW_CATEGORIES:
+		if c["code"] == cat_code:
+			return c["label"]
+	return "Show Principal"
 
 
 static func get_role_label(role_code: String) -> String:
