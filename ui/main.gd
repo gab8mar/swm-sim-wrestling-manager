@@ -3,6 +3,8 @@ extends Control
 
 const COMPANY_CREATOR_SCENE := preload("res://ui/CompanyCreator.tscn")
 const WRESTLER_CREATOR_SCENE := preload("res://ui/WrestlerCreator.tscn")
+const MANAGEMENT_VIEW_SCENE := preload("res://ui/ManagementView.tscn")
+const SHOW_ASSISTANT_SCENE := preload("res://ui/ShowAndAssistantView.tscn")
 
 var _stats_label: Label
 var _status_banner: Label
@@ -21,6 +23,8 @@ var _detail_stats: Label
 
 var _company_creator: CompanyCreator
 var _wrestler_creator: WrestlerCreator
+var _management_view: ManagementView
+var _show_view: ShowAndAssistantView
 
 var _cached_companies: Array = []
 var _cached_wrestlers: Array = []
@@ -124,6 +128,16 @@ func _build_ui() -> void:
 	_tabs.add_child(universe_tab)
 	_build_universe_tab(universe_tab)
 
+	_management_view = MANAGEMENT_VIEW_SCENE.instantiate()
+	_management_view.name = "Gestión"
+	_management_view.data_changed.connect(_refresh_all)
+	_tabs.add_child(_management_view)
+
+	_show_view = SHOW_ASSISTANT_SCENE.instantiate()
+	_show_view.name = "Show y Asistente"
+	_show_view.week_advanced.connect(_refresh_all)
+	_tabs.add_child(_show_view)
+
 	_company_creator = COMPANY_CREATOR_SCENE.instantiate()
 	_company_creator.name = "Crear Empresa"
 	_company_creator.company_created.connect(_on_company_created)
@@ -168,6 +182,12 @@ func _build_universe_tab(parent: Control) -> void:
 	_companies_list.custom_minimum_size = Vector2(220, 180)
 	_companies_list.item_selected.connect(_on_company_selected)
 	comp_vbox.add_child(_companies_list)
+
+	var take_ctrl_btn := Button.new()
+	take_ctrl_btn.text = "Tomar control de esta empresa"
+	take_ctrl_btn.custom_minimum_size.y = 40
+	take_ctrl_btn.pressed.connect(_on_take_control_pressed)
+	comp_vbox.add_child(take_ctrl_btn)
 
 	# Columna 2: Luchadores filtrables
 	var wr_panel := PanelContainer.new()
@@ -269,6 +289,12 @@ func _refresh_all() -> void:
 	_refresh_wrestlers_list()
 	if _wrestler_creator != null:
 		_wrestler_creator.refresh_brands()
+	var player_comp: Dictionary = BrandManager.get_player_company(db)
+	var player_id: int = int(player_comp.get("id", -1))
+	if _management_view != null:
+		_management_view.refresh_view(player_id)
+	if _show_view != null:
+		_show_view.refresh_view(player_id)
 
 
 func _refresh_companies_list() -> void:
@@ -400,6 +426,17 @@ func _on_wrestler_selected(index: int) -> void:
 		str(w["signature_move"]),
 		str(w["finisher_move"]),
 	]
+
+
+func _on_take_control_pressed() -> void:
+	var sel := _companies_list.get_selected_items()
+	if sel.is_empty():
+		_set_banner("Selecciona primero una empresa de la lista.", true)
+		return
+	var comp: Dictionary = _cached_companies[sel[0]]
+	if BrandManager.set_player_company(_get_db(), int(comp["id"])):
+		_set_banner("Ahora diriges '%s'. Usa las pestañas Gestión y Show y Asistente." % str(comp["name"]), false)
+		_refresh_all()
 
 
 func _on_company_created(_company_id: int) -> void:
