@@ -65,6 +65,10 @@ static func build_report(db: Node, company_id: int, week: int, last_show_summary
 		])
 
 	# Pendientes accionables
+	var open_reqs: int = RequestManager.count_open_requests(db, company_id)
+	if open_reqs > 0:
+		pending_items.append("Solicitudes del vestuario pendientes: %d (respóndelas desde la cartelera sin diálogos)." % open_reqs)
+
 	var open_laws: Array = db.query("SELECT COUNT(*) AS c FROM lawsuits WHERE company_id = ? AND status = 'OPEN';", [company_id])
 	if not open_laws.is_empty() and int(open_laws[0]["c"]) > 0:
 		pending_items.append("Demandas abiertas: %d (puedes pagar indemnización en Gestión > Finanzas)." % int(open_laws[0]["c"]))

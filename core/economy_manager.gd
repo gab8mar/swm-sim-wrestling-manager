@@ -165,7 +165,7 @@ static func estimate_poach_cost(wrestler: Dictionary) -> Dictionary:
 	}
 
 
-static func sign_or_poach_wrestler(db: Node, company_id: int, target_brand_id: int, wrestler_id: int, rng: RandomNumberGenerator = null) -> Dictionary:
+static func sign_or_poach_wrestler(db: Node, company_id: int, target_brand_id: int, wrestler_id: int, rng: RandomNumberGenerator = null, offered_bonus: int = -1, offered_salary: int = -1) -> Dictionary:
 	if db == null or not db.is_open():
 		return {"ok": false, "reason": "Base de datos cerrada."}
 	if rng == null:
@@ -197,26 +197,41 @@ static func sign_or_poach_wrestler(db: Node, company_id: int, target_brand_id: i
 
 	var budget: int = int(company.get("budget", 0))
 	var bonus_paid: int = 0
-	var new_salary: int = maxi(150, int(wrestler.get("salary", 200)))
+	var current_salary: int = maxi(150, int(wrestler.get("salary", 200)))
+	var new_salary: int = offered_salary if offered_salary > 0 else current_salary
 	var lawsuit_id: int = -1
+
+	if is_poach:
+		var est: Dictionary = estimate_poach_cost(wrestler)
+		bonus_paid = offered_bonus if offered_bonus >= 0 else int(est["signing_bonus"])
+		if offered_salary <= 0:
+			new_salary = int(est["new_salary"])
+
+		# Regla de Lealtad: alta lealtad rechaza ofertas salvo aumento muy superior
+		var loyalty: int = int(wrestler.get("loyalty", 50))
+		if loyalty >= 75 and new_salary < int(round(float(current_salary) * 1.5)):
+			return {
+				"ok": false,
+				"rejected_loyalty": true,
+				"reason": "%s rechazó la oferta por alta lealtad (%d/100) hacia %s. Ofrece al menos $%d/lucha." % [
+					str(wrestler["gimmick_name"]), loyalty, rival_company_name, int(round(float(current_salary) * 1.5))
+				],
+			}
 
 	if not db.begin_transaction():
 		return {"ok": false, "reason": "No se pudo iniciar transacción."}
 
 	if is_poach:
-		var est: Dictionary = estimate_poach_cost(wrestler)
-		bonus_paid = int(est["signing_bonus"])
-		new_salary = int(est["new_salary"])
+		var est2: Dictionary = estimate_poach_cost(wrestler)
 		if budget < bonus_paid:
 			db.rollback()
 			return {"ok": false, "reason": "Presupuesto insuficiente para prima de robo ($%d)." % bonus_paid}
 		db.update_row("companies", company_id, {"budget": budget - bonus_paid})
-		# Limpiar marcas de la empresa rival y liberar títulos que tuviera
 		db.execute("DELETE FROM wrestler_brands WHERE wrestler_id = ?;", [wrestler_id])
 		db.execute("UPDATE titles SET current_holder_id = NULL WHERE current_holder_id = ?;", [wrestler_id])
 
-		if rng.randf() < float(est["lawsuit_chance"]):
-			var settlement: int = int(est["settlement_cost"])
+		if rng.randf() < float(est2["lawsuit_chance"]):
+			var settlement: int = int(est2["settlement_cost"])
 			var legal_fee: int = maxi(400, int(round(float(settlement) * 0.08)))
 			lawsuit_id = db.insert_row("lawsuits", {
 				"company_id": company_id,
@@ -233,6 +248,7 @@ static func sign_or_poach_wrestler(db: Node, company_id: int, target_brand_id: i
 	db.update_row("wrestlers", wrestler_id, {
 		"salary": new_salary,
 		"status": new_status,
+		"wants_change": 0,
 	})
 	db.execute("INSERT OR IGNORE INTO wrestler_brands (wrestler_id, brand_id) VALUES (?, ?);", [wrestler_id, target_brand_id])
 
