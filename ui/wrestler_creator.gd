@@ -240,7 +240,8 @@ func _build_ui() -> void:
 
 	var create_btn := Button.new()
 	create_btn.text = "Guardar Luchador"
-	create_btn.custom_minimum_size = Vector2(220, 44)
+	create_btn.custom_minimum_size = Vector2(220, 48)
+	UITheme.apply_accent_button(create_btn)
 	create_btn.pressed.connect(_on_create_pressed)
 	form.add_child(create_btn)
 

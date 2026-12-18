@@ -1,0 +1,99 @@
+name: Build and Release SWM APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag de release (ej. v0.2.0)'
+        required: false
+        default: 'v0.2.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2
+      GODOT_RELEASE: 4.7.2-stable
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar componentes Android SDK (API 34)
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Descargar Godot 4.7.2 y Export Templates
+        run: |
+          mkdir -p /tmp/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.config/godot
+          curl -fsSL -o /tmp/godot/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_RELEASE}_linux.x86_64 /tmp/godot/godot
+          chmod +x /tmp/godot/godot
+
+          curl -fsSL -o /tmp/godot/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          rm -f /tmp/godot/godot.zip /tmp/godot/templates.tpz
+
+      - name: Generar debug.keystore y configurar Godot Editor Settings
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+            -keystore ~/.local/share/godot/debug.keystore -storepass android \
+            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -keysize 2048
+
+          cat <<EOF > ~/.config/godot/editor_settings-4.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${HOME}/.local/share/godot/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Determinar versión y validar importación
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            VERSION="${{ github.event.inputs.tag_name || 'v0.2.0' }}"
+          fi
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          /tmp/godot/godot --headless --path . --import
+
+      - name: Compilar APK Android y ejecutable Windows
+        run: |
+          mkdir -p builds
+          VERSION="${{ steps.meta.outputs.version }}"
+          /tmp/godot/godot --headless --path . --export-debug "Android" "builds/SWM-${VERSION}-android.apk"
+          /tmp/godot/godot --headless --path . --export-release "Windows Desktop" "builds/SWM-${VERSION}-win64.exe"
+          ls -lh builds/
+
+      - name: Subir artefactos a GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: "SWM ${{ steps.meta.outputs.version }}"
+          generate_release_notes: true
+          files: |
+            builds/SWM-${{ steps.meta.outputs.version }}-android.apk
+            builds/SWM-${{ steps.meta.outputs.version }}-win64.exe

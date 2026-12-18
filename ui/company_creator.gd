@@ -91,7 +91,8 @@ func _build_ui() -> void:
 
 	_create_btn = Button.new()
 	_create_btn.text = "Crear Empresa y Marca Inicial"
-	_create_btn.custom_minimum_size = Vector2(240, 44)
+	_create_btn.custom_minimum_size = Vector2(240, 48)
+	UITheme.apply_accent_button(_create_btn)
 	_create_btn.pressed.connect(_on_create_pressed)
 	form.add_child(_create_btn)
 
