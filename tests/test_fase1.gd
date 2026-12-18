@@ -59,7 +59,7 @@ func _test_sqlite_schema(db: Node) -> void:
 		found[str(r["name"])] = true
 	for t in expected_tables:
 		_assert(found.has(t), "Tabla '%s' existe en SQLite" % t)
-	_assert(db.get_db_meta("schema_version") == "1", "schema_version == '1'")
+	_assert(int(db.get_db_meta("schema_version")) >= 1, "schema_version >= 1")
 
 
 func _test_seed_universe(db: Node) -> void:

@@ -35,18 +35,6 @@ const TERRITORY_NAMES := {
 
 const COMPANY_PRESETS: Array[Dictionary] = [
 	{
-		"name": "Arena Azteca Libre",
-		"country": "México",
-		"tier": "NATIONAL",
-		"budget": 210000,
-		"prestige": 60,
-		"gym_status": "RENTED",
-		"gym_monthly_cost": 5000,
-		"brand_name": "Noche Azteca",
-		"show_day": "Viernes",
-		"has_dev": false,
-	},
-	{
 		"name": "Lucha Barrio Sur",
 		"country": "México",
 		"tier": "LOCAL",
@@ -56,6 +44,59 @@ const COMPANY_PRESETS: Array[Dictionary] = [
 		"gym_monthly_cost": 1000,
 		"brand_name": "Domingos de Barrio",
 		"show_day": "Domingo",
+		"color_hex": "#FFE600",
+		"has_dev": false,
+	},
+	{
+		"name": "Dojo Kaze",
+		"country": "Japón",
+		"tier": "LOCAL",
+		"budget": 16000,
+		"prestige": 16,
+		"gym_status": "RENTED",
+		"gym_monthly_cost": 950,
+		"brand_name": "Viento del Dojo",
+		"show_day": "Domingo",
+		"color_hex": "#38BDF8",
+		"has_dev": false,
+	},
+	{
+		"name": "Círculo de Hierro",
+		"country": "Europa",
+		"tier": "PROVINCIAL",
+		"budget": 52000,
+		"prestige": 34,
+		"gym_status": "RENTED",
+		"gym_monthly_cost": 2200,
+		"brand_name": "Batalla Regional",
+		"show_day": "Sábado",
+		"color_hex": "#F97316",
+		"has_dev": false,
+	},
+	{
+		"name": "Heartland Ring",
+		"country": "EE. UU.",
+		"tier": "PROVINCIAL",
+		"budget": 48000,
+		"prestige": 32,
+		"gym_status": "RENTED",
+		"gym_monthly_cost": 2100,
+		"brand_name": "Heartland Clash",
+		"show_day": "Viernes",
+		"color_hex": "#EF4444",
+		"has_dev": false,
+	},
+	{
+		"name": "Arena Azteca Libre",
+		"country": "México",
+		"tier": "NATIONAL",
+		"budget": 210000,
+		"prestige": 60,
+		"gym_status": "RENTED",
+		"gym_monthly_cost": 5000,
+		"brand_name": "Noche Azteca",
+		"show_day": "Viernes",
+		"color_hex": "#22C55E",
 		"has_dev": false,
 	},
 	{
@@ -68,47 +109,10 @@ const COMPANY_PRESETS: Array[Dictionary] = [
 		"gym_monthly_cost": 0,
 		"brand_name": "Corona Europea",
 		"show_day": "Jueves",
+		"color_hex": "#A855F7",
 		"has_dev": true,
 		"dev_name": "Academia Continental",
 		"dev_day": "Martes",
-	},
-	{
-		"name": "Círculo de Hierro",
-		"country": "Europa",
-		"tier": "PROVINCIAL",
-		"budget": 52000,
-		"prestige": 34,
-		"gym_status": "RENTED",
-		"gym_monthly_cost": 2200,
-		"brand_name": "Batalla Regional",
-		"show_day": "Sábado",
-		"has_dev": false,
-	},
-	{
-		"name": "Titan Pro Wrestling",
-		"country": "EE. UU.",
-		"tier": "WORLD",
-		"budget": 1650000,
-		"prestige": 94,
-		"gym_status": "OWNED",
-		"gym_monthly_cost": 0,
-		"brand_name": "Titan Prime",
-		"show_day": "Lunes",
-		"has_dev": true,
-		"dev_name": "Titan NXT-Gen",
-		"dev_day": "Miércoles",
-	},
-	{
-		"name": "Heartland Ring",
-		"country": "EE. UU.",
-		"tier": "PROVINCIAL",
-		"budget": 48000,
-		"prestige": 32,
-		"gym_status": "RENTED",
-		"gym_monthly_cost": 2100,
-		"brand_name": "Heartland Clash",
-		"show_day": "Viernes",
-		"has_dev": false,
 	},
 	{
 		"name": "Shin-Budo Puroresu",
@@ -120,21 +124,25 @@ const COMPANY_PRESETS: Array[Dictionary] = [
 		"gym_monthly_cost": 0,
 		"brand_name": "Camino del Budo",
 		"show_day": "Sábado",
+		"color_hex": "#EC4899",
 		"has_dev": true,
 		"dev_name": "Dojo Joven Budo",
 		"dev_day": "Miércoles",
 	},
 	{
-		"name": "Dojo Kaze",
-		"country": "Japón",
-		"tier": "LOCAL",
-		"budget": 16000,
-		"prestige": 16,
-		"gym_status": "RENTED",
-		"gym_monthly_cost": 950,
-		"brand_name": "Viento del Dojo",
-		"show_day": "Domingo",
-		"has_dev": false,
+		"name": "Titan Pro Wrestling",
+		"country": "EE. UU.",
+		"tier": "WORLD",
+		"budget": 1650000,
+		"prestige": 94,
+		"gym_status": "OWNED",
+		"gym_monthly_cost": 0,
+		"brand_name": "Titan Prime",
+		"show_day": "Lunes",
+		"color_hex": "#FFE600",
+		"has_dev": true,
+		"dev_name": "Titan NXT-Gen",
+		"dev_day": "Miércoles",
 	},
 ]
 
@@ -188,6 +196,10 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 			"name": preset["brand_name"],
 			"show_day": preset["show_day"],
 			"is_developmental": 0,
+			"category": "MAIN",
+			"color_hex": preset.get("color_hex", "#FFE600"),
+			"logo_key": "ring",
+			"match_count": 4,
 		})
 		if main_brand_id <= 0:
 			db.rollback()
@@ -200,11 +212,14 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 				"name": preset["dev_name"],
 				"show_day": preset["dev_day"],
 				"is_developmental": 1,
+				"category": "DEVELOPMENTAL",
+				"color_hex": "#38BDF8",
+				"logo_key": "tryout",
+				"match_count": 3,
 			})
 			if dev_id > 0:
 				brands_created += 1
 
-		# Staff inicial básico (1 booker y 1 entrenador)
 		db.insert_row("staff", {
 			"company_id": company_id,
 			"name": _random_person_name(preset["country"], rng),
@@ -220,7 +235,6 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 			"salary": 550,
 		})
 
-		# 8 luchadores por marca principal
 		var roster_ids: Array[int] = []
 		var statuses := ["MAIN_EVENT", "MAIN_EVENT", "MIDCARD", "MIDCARD", "MIDCARD", "LOWCARD", "LOWCARD", "LOWCARD"]
 		for idx in range(statuses.size()):
@@ -233,31 +247,24 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 			roster_ids.append(w_id)
 			wrestlers_created += 1
 
-		# Títulos según tier
-		var world_title_id: int = db.insert_row("titles", {
-			"brand_id": main_brand_id,
-			"name": "Campeonato Mundial de %s" % preset["name"],
-			"tier": "WORLD",
-			"current_holder_id": roster_ids[0],
-		})
-		var mid_title_id: int = db.insert_row("titles", {
-			"brand_id": main_brand_id,
-			"name": "Campeonato Nacional de %s" % preset["brand_name"],
-			"tier": "MIDCARD",
-			"current_holder_id": roster_ids[2],
-		})
+		var world_title_id: int = _insert_title_with_reign(
+			db, company_id, main_brand_id,
+			"Campeonato Mundial de %s" % preset["name"], "WORLD", roster_ids[0]
+		)
+		var mid_title_id: int = _insert_title_with_reign(
+			db, company_id, main_brand_id,
+			"Campeonato Nacional de %s" % preset["brand_name"], "MIDCARD", roster_ids[2]
+		)
 		if world_title_id > 0:
 			titles_created += 1
 		if mid_title_id > 0:
 			titles_created += 1
 
 		if preset["tier"] in ["NATIONAL", "INTERNATIONAL", "WORLD"]:
-			var low_title_id: int = db.insert_row("titles", {
-				"brand_id": main_brand_id,
-				"name": "Campeonato Jr. de %s" % preset["brand_name"],
-				"tier": "LOWCARD",
-				"current_holder_id": roster_ids[5],
-			})
+			var low_title_id: int = _insert_title_with_reign(
+				db, company_id, main_brand_id,
+				"Campeonato Jr. de %s" % preset["brand_name"], "LOWCARD", roster_ids[5]
+			)
 			if low_title_id > 0:
 				titles_created += 1
 
@@ -267,6 +274,7 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 		for f_idx in range(2):
 			var free_w := _build_wrestler_dict(country, "LOCAL", "MIDCARD" if f_idx == 0 else "LOWCARD", rng, 500 + c_idx * 10 + f_idx)
 			free_w["popularity"] = rng.randi_range(28, 52)
+			free_w["wants_change"] = 1
 			if db.insert_row("wrestlers", free_w) > 0:
 				wrestlers_created += 1
 
@@ -297,11 +305,34 @@ static func seed_universe(db: Node, seed_value: int = 2026, force: bool = false)
 	}
 
 
+static func _insert_title_with_reign(db: Node, company_id: int, brand_id: int, title_name: String, tier: String, holder_id: int) -> int:
+	var t_id: int = db.insert_row("titles", {
+		"brand_id": brand_id,
+		"name": title_name,
+		"tier": tier,
+		"current_holder_id": holder_id,
+	})
+	if t_id > 0:
+		db.execute("INSERT OR IGNORE INTO title_brands (title_id, brand_id) VALUES (?, ?);", [t_id, brand_id])
+		if holder_id > 0:
+			db.insert_row("title_reigns", {
+				"title_id": t_id,
+				"wrestler_id": holder_id,
+				"company_id": company_id,
+				"start_week": 1,
+				"end_week": null,
+				"defenses": 0,
+			})
+	return t_id
+
+
 static func _clear_all_tables(db: Node) -> void:
 	db.execute("PRAGMA foreign_keys = OFF;")
 	var tables := [
 		"shows_history", "lawsuits", "tryouts", "promises", "rivalries",
-		"staff", "wrestler_brands", "titles", "wrestlers", "brands", "companies"
+		"requests", "allies", "team_members", "teams", "title_reigns",
+		"title_brands", "staff", "wrestler_brands", "titles", "wrestlers",
+		"brands", "companies"
 	]
 	for t in tables:
 		db.execute("DELETE FROM \"%s\";" % t)
@@ -364,11 +395,15 @@ static func _build_wrestler_dict(country: String, company_tier: String, status: 
 	var speed := clampi(base_stat + rng.randi_range(-10, 14), 20, 99)
 	var charisma := clampi(base_stat + rng.randi_range(-10, 14), 20, 99)
 	var in_ring := clampi(base_stat + rng.randi_range(-8, 14), 20, 99)
+	var agility := clampi(base_stat + rng.randi_range(-10, 14), 20, 99)
+	var jumping := clampi(base_stat + rng.randi_range(-12, 12), 20, 99)
 	var weight := rng.randi_range(76, 124)
 
 	match style:
 		"High-Flyer":
 			speed = clampi(speed + 12, 20, 99)
+			agility = clampi(agility + 14, 20, 99)
+			jumping = clampi(jumping + 16, 20, 99)
 			weight = rng.randi_range(68, 88)
 		"Powerhouse":
 			strength = clampi(strength + 14, 20, 99)
@@ -380,6 +415,7 @@ static func _build_wrestler_dict(country: String, company_tier: String, status: 
 			charisma = clampi(charisma + 14, 20, 99)
 		"Técnico":
 			in_ring = clampi(in_ring + 12, 20, 99)
+			agility = clampi(agility + 6, 20, 99)
 		"Brawler":
 			strength = clampi(strength + 8, 20, 99)
 
@@ -410,6 +446,14 @@ static func _build_wrestler_dict(country: String, company_tier: String, status: 
 		"speed": speed,
 		"charisma": charisma,
 		"in_ring": in_ring,
+		"agility": agility,
+		"jumping": jumping,
+		"loyalty": rng.randi_range(40, 75),
+		"enemity": 0,
+		"wants_change": 1 if rng.randf() < 0.25 else 0,
+		"has_rumble_shot": 0,
+		"wins": rng.randi_range(0, 8),
+		"losses": rng.randi_range(0, 6),
 		"weight": weight,
 		"fighting_style": style,
 		"signature_move": sig,
