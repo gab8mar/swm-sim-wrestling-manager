@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="proBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="proGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFE600" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#04070e"/>
+  <!-- Pantallas LED de arena profesional -->
+  <rect x="340" y="75" width="600" height="190" rx="8" fill="#0b1324" stroke="#38bdf8" stroke-width="3"/>
+  <rect x="110" y="105" width="190" height="130" rx="6" fill="#0b1324" stroke="#FFE600" stroke-width="2"/>
+  <rect x="980" y="105" width="190" height="130" rx="6" fill="#0b1324" stroke="#FFE600" stroke-width="2"/>
+  <text x="640" y="160" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="38" fill="#FFE600" letter-spacing="6">ARENA PRO</text>
+  <text x="640" y="205" text-anchor="middle" font-family="Arial" font-size="18" fill="#38bdf8" letter-spacing="5">TRANSMISIÓN NACIONAL</text>
+  <!-- Haces de luz -->
+  <polygon points="200,40 80,560 340,560" fill="url(#proBeam)"/>
+  <polygon points="640,40 430,560 850,560" fill="url(#proGold)"/>
+  <polygon points="1080,40 940,560 1200,560" fill="url(#proBeam)"/>
+  <!-- Gradas con público denso -->
+  <g fill="#141a29">
+    <rect x="0" y="390" width="1280" height="160" opacity="0.8"/>
+  </g>
+  <g fill="#38bdf8" opacity="0.35">
+    <circle cx="90" cy="430" r="5"/><circle cx="135" cy="445" r="5"/><circle cx="180" cy="425" r="5"/>
+    <circle cx="1100" cy="425" r="5"/><circle cx="1145" cy="445" r="5"/><circle cx="1190" cy="430" r="5"/>
+  </g>
+  <!-- Ring profesional -->
+  <polygon points="260,505 1020,505 1090,630 190,630" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+  <rect x="190" y="630" width="900" height="90" fill="#0b1120"/>
+  <rect x="190" y="630" width="900" height="22" fill="#0284c7"/>
+  <rect x="252" y="340" width="18" height="180" fill="#FFE600"/>
+  <rect x="1010" y="340" width="18" height="180" fill="#FFE600"/>
+  <line x1="270" y1="368" x2="1010" y2="368" stroke="#38bdf8" stroke-width="5"/>
+  <line x1="270" y1="418" x2="1010" y2="418" stroke="#f8fafc" stroke-width="5"/>
+  <line x1="270" y1="468" x2="1010" y2="468" stroke="#FFE600" stroke-width="5"/>
+</svg>

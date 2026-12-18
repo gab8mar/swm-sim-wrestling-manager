@@ -1,5 +1,4 @@
--- SWM (Sim Wrestling Manager) - Esquema SQLite Compartido (RFD-001)
--- Diseñado para ser 100% reutilizable por el futuro proyecto de Combate 3D.
+-- SWM (Sim Wrestling Manager) - Esquema SQLite Compartido v2 (RFD-001 + Rediseño v0.2.0)
 
 CREATE TABLE IF NOT EXISTS schema_meta (
 	key TEXT PRIMARY KEY,
@@ -24,6 +23,10 @@ CREATE TABLE IF NOT EXISTS brands (
 	name TEXT NOT NULL,
 	show_day TEXT NOT NULL DEFAULT 'Viernes',
 	is_developmental INTEGER NOT NULL DEFAULT 0 CHECK (is_developmental IN (0, 1)),
+	category TEXT NOT NULL DEFAULT 'MAIN' CHECK (category IN ('MAIN', 'SECONDARY', 'DEVELOPMENTAL')),
+	color_hex TEXT NOT NULL DEFAULT '#FFE600',
+	logo_key TEXT NOT NULL DEFAULT 'default',
+	match_count INTEGER NOT NULL DEFAULT 4 CHECK (match_count BETWEEN 3 AND 7),
 	FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
 );
 
@@ -47,6 +50,14 @@ CREATE TABLE IF NOT EXISTS wrestlers (
 	speed INTEGER NOT NULL DEFAULT 50,
 	charisma INTEGER NOT NULL DEFAULT 50,
 	in_ring INTEGER NOT NULL DEFAULT 50,
+	agility INTEGER NOT NULL DEFAULT 50,
+	jumping INTEGER NOT NULL DEFAULT 50,
+	loyalty INTEGER NOT NULL DEFAULT 50,
+	enemity INTEGER NOT NULL DEFAULT 0,
+	wants_change INTEGER NOT NULL DEFAULT 0 CHECK (wants_change IN (0, 1)),
+	has_rumble_shot INTEGER NOT NULL DEFAULT 0 CHECK (has_rumble_shot IN (0, 1)),
+	wins INTEGER NOT NULL DEFAULT 0,
+	losses INTEGER NOT NULL DEFAULT 0,
 	weight INTEGER NOT NULL DEFAULT 90,
 	fighting_style TEXT NOT NULL DEFAULT 'Técnico',
 	signature_move TEXT NOT NULL DEFAULT 'Suplex Alemán',
@@ -66,12 +77,71 @@ CREATE TABLE IF NOT EXISTS titles (
 	FOREIGN KEY (current_holder_id) REFERENCES wrestlers(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS title_brands (
+	title_id INTEGER NOT NULL,
+	brand_id INTEGER NOT NULL,
+	PRIMARY KEY (title_id, brand_id),
+	FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE,
+	FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS title_reigns (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	title_id INTEGER NOT NULL,
+	wrestler_id INTEGER NOT NULL,
+	company_id INTEGER NOT NULL,
+	start_week INTEGER NOT NULL DEFAULT 1,
+	end_week INTEGER,
+	defenses INTEGER NOT NULL DEFAULT 0,
+	FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE,
+	FOREIGN KEY (wrestler_id) REFERENCES wrestlers(id) ON DELETE CASCADE,
+	FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS wrestler_brands (
 	wrestler_id INTEGER NOT NULL,
 	brand_id INTEGER NOT NULL,
 	PRIMARY KEY (wrestler_id, brand_id),
 	FOREIGN KEY (wrestler_id) REFERENCES wrestlers(id) ON DELETE CASCADE,
 	FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS teams (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	company_id INTEGER NOT NULL,
+	name TEXT NOT NULL,
+	role TEXT NOT NULL DEFAULT 'BABYFACE' CHECK (role IN ('BABYFACE', 'HEEL', 'TWEENER')),
+	cohesion INTEGER NOT NULL DEFAULT 60 CHECK (cohesion BETWEEN 0 AND 100),
+	FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS team_members (
+	team_id INTEGER NOT NULL,
+	wrestler_id INTEGER NOT NULL,
+	PRIMARY KEY (team_id, wrestler_id),
+	FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+	FOREIGN KEY (wrestler_id) REFERENCES wrestlers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS allies (
+	wrestler_a_id INTEGER NOT NULL,
+	wrestler_b_id INTEGER NOT NULL,
+	PRIMARY KEY (wrestler_a_id, wrestler_b_id),
+	FOREIGN KEY (wrestler_a_id) REFERENCES wrestlers(id) ON DELETE CASCADE,
+	FOREIGN KEY (wrestler_b_id) REFERENCES wrestlers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS requests (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	company_id INTEGER NOT NULL,
+	wrestler_id INTEGER NOT NULL,
+	type TEXT NOT NULL CHECK (type IN ('BOOK_IN_SHOW', 'TITLE_MATCH', 'MAIN_EVENT', 'TV_TIME')),
+	message TEXT NOT NULL,
+	created_week INTEGER NOT NULL DEFAULT 1,
+	deadline_week INTEGER NOT NULL DEFAULT 3,
+	status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'FULFILLED', 'IGNORED')),
+	FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+	FOREIGN KEY (wrestler_id) REFERENCES wrestlers(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS staff (
@@ -145,9 +215,13 @@ CREATE TABLE IF NOT EXISTS shows_history (
 
 CREATE INDEX IF NOT EXISTS idx_brands_company ON brands(company_id);
 CREATE INDEX IF NOT EXISTS idx_titles_brand ON titles(brand_id);
+CREATE INDEX IF NOT EXISTS idx_title_reigns_wrestler ON title_reigns(wrestler_id);
+CREATE INDEX IF NOT EXISTS idx_title_reigns_title ON title_reigns(title_id);
 CREATE INDEX IF NOT EXISTS idx_wrestlers_status ON wrestlers(status);
 CREATE INDEX IF NOT EXISTS idx_wrestlers_country ON wrestlers(country);
 CREATE INDEX IF NOT EXISTS idx_wrestler_brands_brand ON wrestler_brands(brand_id);
+CREATE INDEX IF NOT EXISTS idx_teams_company ON teams(company_id);
+CREATE INDEX IF NOT EXISTS idx_requests_company ON requests(company_id, status);
 CREATE INDEX IF NOT EXISTS idx_staff_company ON staff(company_id);
 CREATE INDEX IF NOT EXISTS idx_rivalries_brand ON rivalries(brand_id);
 CREATE INDEX IF NOT EXISTS idx_promises_wrestler ON promises(wrestler_id);
