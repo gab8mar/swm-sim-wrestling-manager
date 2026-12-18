@@ -12,14 +12,15 @@ config_version=5
 
 config/name="SWM - Sim Wrestling Manager"
 config/description="Simulador de gestión de lucha libre"
-config/version="0.1.0-dev"
-run/main_scene="res://ui/Main.tscn"
+config/version="0.2.0"
+run/main_scene="res://ui/MainMenu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 
 DBManager="*res://data/db_manager.gd"
+SettingsManager="*res://core/settings_manager.gd"
 
 [display]
 
@@ -27,6 +28,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://ui/swm_theme.tres"
 
 [internationalization]
 

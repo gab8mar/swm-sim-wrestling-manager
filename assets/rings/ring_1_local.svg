@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="bulb" cx="50%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#FFE600" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#1a1a1a" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="#050505"/>
+  <rect x="0" y="0" width="1280" height="440" fill="#0c0c0c"/>
+  <line x1="640" y1="0" x2="640" y2="95" stroke="#262626" stroke-width="4"/>
+  <polygon points="610,95 670,95 690,120 590,120" fill="#1c1c1c" stroke="#333333" stroke-width="2"/>
+  <circle cx="640" cy="126" r="10" fill="#FFE600" opacity="0.85"/>
+  <rect width="1280" height="720" fill="url(#bulb)"/>
+  <!-- Paredes de gimnasio desgastadas -->
+  <rect x="70" y="140" width="180" height="240" fill="#101010" stroke="#1e1e1e" stroke-width="2"/>
+  <rect x="1030" y="140" width="180" height="240" fill="#101010" stroke="#1e1e1e" stroke-width="2"/>
+  <text x="640" y="210" text-anchor="middle" font-family="Arial" font-size="22" fill="#2b2b2b" letter-spacing="6">GIMNASIO LOCAL</text>
+  <!-- Sillas vacías / pocos espectadores -->
+  <g fill="#121212">
+    <circle cx="140" cy="480" r="18"/><rect x="122" y="498" width="36" height="50" rx="6"/>
+    <circle cx="210" cy="490" r="18"/><rect x="192" y="508" width="36" height="50" rx="6"/>
+    <circle cx="1070" cy="485" r="18"/><rect x="1052" y="503" width="36" height="50" rx="6"/>
+    <circle cx="1140" cy="475" r="18"/><rect x="1122" y="493" width="36" height="50" rx="6"/>
+  </g>
+  <!-- Ring local desgastado -->
+  <polygon points="280,530 1000,530 1060,640 220,640" fill="#171717" stroke="#2d2d2d" stroke-width="3"/>
+  <rect x="220" y="640" width="840" height="80" fill="#0d0d0d"/>
+  <!-- Postes oxidados -->
+  <rect x="275" y="370" width="14" height="175" fill="#3a2f2a"/>
+  <rect x="991" y="370" width="14" height="175" fill="#3a2f2a"/>
+  <!-- Cuerdas flojas -->
+  <path d="M289,395 Q640,415 991,395" fill="none" stroke="#6b7280" stroke-width="4"/>
+  <path d="M289,440 Q640,458 991,440" fill="none" stroke="#6b7280" stroke-width="4"/>
+  <path d="M289,485 Q640,498 991,485" fill="none" stroke="#6b7280" stroke-width="4"/>
+</svg>

@@ -1,13 +1,19 @@
 class_name JsonSerializer
 extends RefCounted
-## Serializador JSON del universo SWM (compatible con futuros packs/mods y Combate 3D).
+## Serializador JSON del universo SWM v2 (compatible con futuros packs/mods y Combate 3D).
 
 const EXPORT_TABLES: Array[String] = [
 	"companies",
 	"brands",
 	"wrestlers",
 	"titles",
+	"title_brands",
+	"title_reigns",
 	"wrestler_brands",
+	"teams",
+	"team_members",
+	"allies",
+	"requests",
 	"staff",
 	"rivalries",
 	"promises",
@@ -27,7 +33,7 @@ static func export_universe(db: Node, file_path: String) -> bool:
 		DirAccess.make_dir_recursive_absolute(parent_dir)
 
 	var payload := {
-		"format_version": 1,
+		"format_version": 2,
 		"game": "SWM - Sim Wrestling Manager",
 		"exported_at_unix": Time.get_unix_time_from_system(),
 		"schema_meta": db.get_all("schema_meta", "key ASC"),
@@ -38,6 +44,12 @@ static func export_universe(db: Node, file_path: String) -> bool:
 		var order := "id ASC"
 		if table_name == "wrestler_brands":
 			order = "wrestler_id ASC, brand_id ASC"
+		elif table_name == "title_brands":
+			order = "title_id ASC, brand_id ASC"
+		elif table_name == "team_members":
+			order = "team_id ASC, wrestler_id ASC"
+		elif table_name == "allies":
+			order = "wrestler_a_id ASC, wrestler_b_id ASC"
 		payload["tables"][table_name] = db.get_all(table_name, order)
 
 	var file := FileAccess.open(resolved, FileAccess.WRITE)
@@ -68,7 +80,6 @@ static func import_universe(db: Node, file_path: String) -> bool:
 
 	var tables: Dictionary = parsed["tables"]
 
-	# Desactivar FKs temporalmente para restaurar en bloque manteniendo IDs originales
 	db.execute("PRAGMA foreign_keys = OFF;")
 	if not db.begin_transaction():
 		db.execute("PRAGMA foreign_keys = ON;")
@@ -76,7 +87,9 @@ static func import_universe(db: Node, file_path: String) -> bool:
 
 	var delete_order := [
 		"shows_history", "lawsuits", "tryouts", "promises", "rivalries",
-		"staff", "wrestler_brands", "titles", "wrestlers", "brands", "companies", "schema_meta"
+		"requests", "allies", "team_members", "teams", "title_reigns",
+		"title_brands", "staff", "wrestler_brands", "titles", "wrestlers",
+		"brands", "companies", "schema_meta"
 	]
 	for t in delete_order:
 		if not db.execute("DELETE FROM \"%s\";" % t):

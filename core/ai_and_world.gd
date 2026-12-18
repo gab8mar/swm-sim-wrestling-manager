@@ -1,6 +1,6 @@
 class_name AIAndWorld
 extends RefCounted
-## Orquestador semanal del universo: cartelera automática, simulación completa e IA de empresas.
+## Orquestador semanal del universo: cartelera automática (hasta 7 combates), simulación e IA.
 
 
 static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
@@ -10,6 +10,7 @@ static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
 	if brand.is_empty():
 		return []
 	var company_id: int = int(brand["company_id"])
+	var max_matches: int = clampi(int(brand.get("match_count", 4)), 3, 7)
 
 	var avail: Array = db.query(
 		"SELECT w.* FROM wrestlers w "
@@ -36,10 +37,9 @@ static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
 	var used_ids := {}
 	var cost_acc: int = 0
 
-	# Prioridad 1: Rivalidades activas de la marca
 	var rivs: Array = db.query("SELECT * FROM rivalries WHERE brand_id = ? AND is_active = 1 ORDER BY heat DESC;", [brand_id])
 	for r in rivs:
-		if matches.size() >= 4:
+		if matches.size() >= max_matches:
 			break
 		var a_id: int = int(r["wrestler_a_id"])
 		var b_id: int = int(r["wrestler_b_id"])
@@ -58,16 +58,20 @@ static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
 			"wrestler_b_id": b_id,
 			"rivalry_id": int(r["id"]),
 			"title_id": int(r["title_id"]) if r.get("title_id") != null else -1,
+			"stipulation": "1v1",
+			"ring_type": GameCatalog.RING_TYPES[0],
+			"arena": GameCatalog.ARENAS[2],
+			"modality": GameCatalog.MODALITIES[0],
+			"booked_winner_id": -1,
 			"is_main_event": false,
 		})
 
-	# Prioridad 2: Emparejamientos restantes hasta completar 3-4 luchas
 	var pool: Array = []
 	for w in avail:
 		if not used_ids.has(int(w["id"])):
 			pool.append(w)
 
-	var titles: Array = db.query("SELECT * FROM titles WHERE brand_id = ? ORDER BY tier DESC;", [brand_id])
+	var titles: Array = BrandManager.get_brand_titles(db, brand_id)
 	var world_title_id: int = -1
 	for t in titles:
 		if str(t["tier"]) == "WORLD":
@@ -75,7 +79,7 @@ static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
 			break
 
 	var idx: int = 0
-	while matches.size() < 4 and idx + 1 < pool.size():
+	while matches.size() < max_matches and idx + 1 < pool.size():
 		var wa: Dictionary = pool[idx]
 		var wb: Dictionary = pool[idx + 1]
 		idx += 2
@@ -88,6 +92,11 @@ static func generate_auto_card(db: Node, brand_id: int, budget: int) -> Array:
 			"wrestler_b_id": int(wb["id"]),
 			"rivalry_id": -1,
 			"title_id": -1,
+			"stipulation": "1v1",
+			"ring_type": GameCatalog.RING_TYPES[0],
+			"arena": GameCatalog.ARENAS[2],
+			"modality": GameCatalog.MODALITIES[0],
+			"booked_winner_id": -1,
 			"is_main_event": false,
 		})
 
@@ -129,7 +138,7 @@ static func simulate_ai_companies_week(db: Node, week: int, rng: RandomNumberGen
 				var wb: Dictionary = w_map.get(int(m["wrestler_b_id"]), {})
 				payroll += _appearance_cost(wa) + _appearance_cost(wb)
 				var res: Dictionary = MatchSimulator.simulate_match(wa, wb, {"is_main_event": m["is_main_event"]}, rng)
-				MatchSimulator.apply_match_progression(db, res)
+				MatchSimulator.apply_match_progression(db, res, {}, 0.0, week, c_id)
 			var net: int = int(sales["revenue"]) - payroll
 			db.update_row("companies", c_id, {"budget": maxi(500, int(c["budget"]) + net)})
 			db.insert_row("shows_history", {
@@ -142,7 +151,6 @@ static func simulate_ai_companies_week(db: Node, week: int, rng: RandomNumberGen
 				"events_log_json": "[]",
 			})
 
-		# Fichaje IA ocasional de agentes libres
 		if rng.randf() < 0.08 and int(c["budget"]) > 3500:
 			var free_agents: Array = db.query(
 				"SELECT w.id, w.gimmick_name FROM wrestlers w "
@@ -173,7 +181,6 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 	if card.is_empty():
 		card = generate_auto_card(db, player_brand_id, int(company["budget"]))
 
-	# Validar nómina per-appearance
 	var booked_ids: Array = []
 	for m in card:
 		booked_ids.append(int(m["wrestler_a_id"]))
@@ -202,6 +209,7 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 	var match_results: Array = []
 	var events_log: Array = []
 	var main_event_ids: Array = []
+	var title_match_ids: Array = []
 	var rating_sum: int = 0
 
 	for i in range(card.size()):
@@ -217,6 +225,8 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 		var title: Dictionary = {}
 		if int(m.get("title_id", -1)) > 0:
 			title = db.get_by_id("titles", int(m["title_id"]))
+			title_match_ids.append(int(w_a["id"]))
+			title_match_ids.append(int(w_b["id"]))
 
 		var is_me: bool = bool(m.get("is_main_event", i == card.size() - 1))
 		if is_me:
@@ -228,16 +238,25 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 			"lighting_skill": light_skill if light_skill > 0.0 else 8.0,
 			"rivalry": riv,
 			"title": title,
+			"stipulation": str(m.get("stipulation", "1v1")),
+			"ring_type": str(m.get("ring_type", GameCatalog.RING_TYPES[0])),
+			"arena": str(m.get("arena", GameCatalog.ARENAS[2])),
+			"modality": str(m.get("modality", GameCatalog.MODALITIES[0])),
+			"booked_winner_id": int(m.get("booked_winner_id", -1)),
 			"is_main_event": is_me,
 		}, rng)
 
-		var prog: Dictionary = MatchSimulator.apply_match_progression(db, m_res, title, trainer_skill)
+		var prog: Dictionary = MatchSimulator.apply_match_progression(db, m_res, title, trainer_skill, current_week, player_company_id)
 		m_res["progression"] = prog
 		match_results.append(m_res)
 		rating_sum += int(m_res["rating"])
-		var line := "%s venció a %s (%d/100)" % [str(m_res["winner_name"]), str(m_res["loser_name"]), int(m_res["rating"])]
+		var line := "%s venció a %s (%s, %d/100)" % [
+			str(m_res["winner_name"]), str(m_res["loser_name"]), str(m_res.get("stipulation", "1v1")), int(m_res["rating"])
+		]
 		if prog.get("title_changed", false):
 			line += " [¡NUEVO CAMPEÓN!]"
+		if prog.get("rivalry_closed", false):
+			line += " [¡RIVALIDAD CERRADA EN CELDA!]"
 		events_log.append(line)
 
 	var sales: Dictionary = EconomyManager.calculate_ticket_sales(company, card, w_map)
@@ -245,7 +264,6 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 	var staff_fixed: Dictionary = EconomyManager.charge_weekly_staff_and_fixed(db, player_company_id)
 	var total_payroll: int = payroll_appearance + int(staff_fixed["total"])
 
-	# Actualizar presupuesto con taquilla y nómina por lucha
 	var latest_comp: Dictionary = db.get_by_id("companies", player_company_id)
 	var post_show_budget: int = int(latest_comp["budget"]) + int(sales["revenue"]) - payroll_appearance
 	var avg_rating: int = int(round(float(rating_sum) / maxf(float(match_results.size()), 1.0)))
@@ -265,7 +283,6 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 		"events_log_json": JSON.stringify(events_log),
 	})
 
-	# Eventos semanales
 	var week_events: Array = []
 	var gym_res: Dictionary = EconomyManager.charge_monthly_gym_rent(db, player_company_id, current_week)
 	if gym_res.get("charged", false):
@@ -275,6 +292,8 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 	week_events.append_array(DramaManager.advance_injuries(db, player_company_id, doctor_skill))
 	week_events.append_array(DramaManager.advance_rivalries(db, player_company_id, rng))
 	week_events.append_array(DramaManager.advance_promises(db, player_company_id, main_event_ids))
+	week_events.append_array(RequestManager.evaluate_requests(db, player_company_id, current_week, booked_ids, main_event_ids, title_match_ids))
+	week_events.append_array(RequestManager.generate_weekly_requests(db, player_company_id, current_week + 1, rng))
 	week_events.append_array(DramaManager.evaluate_locker_room(db, player_company_id, booked_ids, cleaning_skill))
 	week_events.append_array(DramaManager.apply_weekly_aging_and_decay(db, current_week, rng))
 	week_events.append_array(simulate_ai_companies_week(db, current_week, rng))
@@ -289,6 +308,8 @@ static func advance_full_week(db: Node, player_company_id: int, player_brand_id:
 	var report: Dictionary = WeeklyAssistant.build_report(db, player_company_id, current_week, show_summary, week_events)
 
 	db.set_db_meta("current_week", str(current_week + 1))
+	if not db.active_save_path.is_empty():
+		SaveManager.update_save_meta(db, db.active_save_path)
 
 	return {
 		"ok": true,
