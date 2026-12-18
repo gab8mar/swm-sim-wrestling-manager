@@ -25,3 +25,16 @@ Simulador de gestión de lucha libre desarrollado en **Godot 4** (renderer `Comp
 ## Documentación
 - [Especificación MVP (RFD-001)](docs/RFD-MVP.md)
 - [Hoja de Ruta](docs/ROADMAP.md)
+- [Notas de Release v0.1.0](docs/RELEASE-v0.1.0.md)
+
+## Cómo ejecutar y probar localmente (Windows 10)
+- **Abrir en Godot 4.7.2 portable:**
+  ```powershell
+  E:\portable\godot\Godot_v4.7.2-stable_win64.exe --path E:\SWM
+  ```
+- **Ejecutar pruebas automatizadas headless:**
+  ```powershell
+  E:\portable\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\SWM --script res://tests/test_fase1.gd
+  E:\portable\godot\Godot_v4.7.2-stable_win64_console.exe --headless --path E:\SWM --script res://tests/test_mvp_12_weeks.gd
+  ```
+- **Exportar binarios (`win64.exe` y `android.apk`):** revisa [docs/RELEASE-v0.1.0.md](docs/RELEASE-v0.1.0.md) y usa [scripts/export_release.ps1](scripts/export_release.ps1) con [export_presets.cfg](export_presets.cfg).
