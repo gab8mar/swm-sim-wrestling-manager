@@ -1,0 +1,29 @@
+# Godot 4
+.godot/
+*.tmp
+
+# Bases de datos locales generadas en runtime
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Compilaciones y credenciales de exportación
+builds/
+export_credentials.cfg
+*.apk
+*.aab
+*.exe
+*.pck
+*.keystore
+*.jks
+
+# Sistema Operativo y Python
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Binarios pesados de godot-sqlite (>50 MB) para iOS (MVP apunta a Windows 10 y Android)
+addons/godot-sqlite/bin/libgodot-cpp.ios.template_debug.xcframework/
+addons/godot-sqlite/bin/libgodot-cpp.ios.template_release.xcframework/
