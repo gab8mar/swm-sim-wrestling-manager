@@ -13,8 +13,13 @@ config_version=5
 config/name="SWM - Sim Wrestling Manager"
 config/description="Simulador de gestión de lucha libre"
 config/version="0.1.0-dev"
+run/main_scene="res://ui/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+DBManager="*res://data/db_manager.gd"
 
 [display]
 
