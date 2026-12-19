@@ -7,10 +7,11 @@ const DEFAULT_DB_USER_PATH := "user://swm_master.db"
 var active_save_path: String = ""
 var active_company_id: int = -1
 
-var _db: SQLite = null
+var _db = null
 var _db_path: String = ""
 var _is_open: bool = false
 var _in_transaction: bool = false
+var _last_error: String = "Base de datos no inicializada"
 
 
 func _exit_tree() -> void:
@@ -32,16 +33,24 @@ func open(db_path: String = "") -> bool:
 			push_error("DBManager: no se pudo crear el directorio '%s' (err=%d)" % [parent_dir, dir_err])
 			return false
 
-	_db = SQLite.new()
+	if not ClassDB.class_exists("SQLite"):
+		_last_error = "No se pudo cargar la librería SQLite (libgdsqlite). Asegúrate de descomprimir el archivo .zip completo de Windows."
+		push_error("DBManager: " + _last_error)
+		return false
+
+	_db = ClassDB.instantiate("SQLite")
 	_db.path = resolved_path
 	_db.foreign_keys = true
-	_db.verbosity_level = SQLite.QUIET
+	_db.verbosity_level = 0 # SQLite.QUIET
 
 	if not _db.open_db():
-		push_error("DBManager: error al abrir '%s': %s" % [resolved_path, _db.error_message])
+		_last_error = "Error al abrir '%s': %s" % [resolved_path, _db.error_message]
+		push_error("DBManager: " + _last_error)
 		_db = null
 		_is_open = false
 		return false
+
+	_last_error = ""
 
 	_db_path = resolved_path
 	_is_open = true
@@ -71,7 +80,7 @@ func get_db_path() -> String:
 
 func get_last_error() -> String:
 	if _db == null:
-		return "Base de datos no inicializada"
+		return _last_error
 	return _db.error_message
 
 
@@ -80,10 +89,15 @@ func apply_migrations() -> bool:
 		return false
 	var file := FileAccess.open(SCHEMA_PATH, FileAccess.READ)
 	if file == null:
-		push_error("DBManager: no se pudo leer '%s'" % SCHEMA_PATH)
+		_last_error = "No se pudo leer '%s'" % SCHEMA_PATH
+		push_error("DBManager: " + _last_error)
 		return false
 	var raw_sql := file.get_as_text()
 	file.close()
+	if raw_sql.strip_edges().is_empty():
+		_last_error = "El esquema '%s' está vacío" % SCHEMA_PATH
+		push_error("DBManager: " + _last_error)
+		return false
 
 	var clean_lines: PackedStringArray = []
 	for line in raw_sql.split("\n"):

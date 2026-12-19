@@ -1,20 +1,39 @@
 class_name PaperDollView
 extends Control
-## Renderizador 2D modular por capas (Paper-Doll) con soporte de máscara y estado herido.
+## Renderizador 2D modular v3 (14 capas): 4 contexturas, barbas, pintura facial, 6 máscaras y atuendos por tier.
 
 const BASE_PATH := "res://assets/paper_doll/"
 const LAYER_ORDER: Array[String] = [
 	"skin",
 	"tattoos",
-	"scars",
 	"outfit",
+	"outfit_accent",
 	"body",
+	"scars",
+	"facepaint",
 	"eyes",
 	"nose",
 	"mouth",
+	"beard",
 	"hair",
 	"mask",
+	"mask_accent",
 ]
+
+const BODY_ALIASES := {
+	"lean": "light",
+	"standard": "athletic",
+}
+const MASK_ALIASES := {
+	"lucha_classic": "wings",
+	"lucha_flame": "flames",
+	"lucha_tech": "tribal",
+}
+const OUTFIT_ALIASES := {
+	"singlet": "pro_bicolor",
+	"trunks": "indie_trunks",
+	"jacket": "star_jacket",
+}
 
 var _layers: Dictionary = {}
 var _appearance: Dictionary = {}
@@ -86,30 +105,53 @@ func set_state(state_name: String) -> void:
 
 
 func _refresh_visuals() -> void:
-	var body_type := str(_appearance.get("body", "standard"))
+	var raw_body := str(_appearance.get("body", "athletic"))
+	var body_type: String = BODY_ALIASES.get(raw_body, raw_body)
 	var has_mask := bool(_appearance.get("has_mask", false))
+
+	var raw_outfit := str(_appearance.get("outfit", "indie_trunks"))
+	var outfit_name: String = OUTFIT_ALIASES.get(raw_outfit, raw_outfit)
+
+	var raw_mask := str(_appearance.get("mask", "wings"))
+	var mask_name: String = MASK_ALIASES.get(raw_mask, raw_mask)
 
 	_apply_layer("skin", body_type, _parse_color(_appearance.get("skin_color", "#dfb08c")))
 	_apply_layer("tattoos", str(_appearance.get("tattoos", "none")), Color.WHITE)
-	_apply_layer("scars", str(_appearance.get("scars", "none")), Color.WHITE)
-	_apply_layer("outfit", str(_appearance.get("outfit", "trunks")), _parse_color(_appearance.get("outfit_color", "#1d4ed8")))
+	_apply_layer("outfit", outfit_name, _parse_color(_appearance.get("outfit_color", "#1d4ed8")))
+	_apply_layer("outfit_accent", outfit_name, _parse_color(_appearance.get("outfit_secondary_color", "#ffe600")))
 	_apply_layer("body", body_type, Color.WHITE)
+	_apply_layer("scars", str(_appearance.get("scars", "none")), Color.WHITE)
+
+	if has_mask:
+		_layers["facepaint"].visible = false
+	else:
+		_apply_layer("facepaint", str(_appearance.get("facepaint", "none")), _parse_color(_appearance.get("paint_color", "#f8fafc")))
 
 	var eye_tint := Color.WHITE.lerp(_parse_color(_appearance.get("eye_color", "#4a2c18")), 0.38)
 	_apply_layer("eyes", str(_appearance.get("eyes", "classic")), eye_tint)
 	_apply_layer("nose", str(_appearance.get("nose", "straight")), Color.WHITE)
 	_apply_layer("mouth", str(_appearance.get("mouth", "neutral")), Color.WHITE)
 
+	var hair_col := _parse_color(_appearance.get("hair_color", "#171717"))
+	var beard_style := str(_appearance.get("beard", "none"))
 	var hair_style := str(_appearance.get("hair", "short"))
+
+	if has_mask or beard_style == "none":
+		_layers["beard"].visible = false
+	else:
+		_apply_layer("beard", beard_style, hair_col)
+
 	if has_mask or hair_style == "none":
 		_layers["hair"].visible = false
 	else:
-		_apply_layer("hair", hair_style, _parse_color(_appearance.get("hair_color", "#1e293b")))
+		_apply_layer("hair", hair_style, hair_col)
 
 	if has_mask:
-		_apply_layer("mask", str(_appearance.get("mask", "lucha_classic")), _parse_color(_appearance.get("mask_color", "#ef4444")))
+		_apply_layer("mask", mask_name, _parse_color(_appearance.get("mask_color", "#ef4444")))
+		_apply_layer("mask_accent", mask_name, _parse_color(_appearance.get("mask_secondary_color", "#ffe600")))
 	else:
 		_layers["mask"].visible = false
+		_layers["mask_accent"].visible = false
 
 
 func _apply_layer(layer_name: String, variant: String, tint: Color) -> void:
