@@ -4,6 +4,7 @@ extends RefCounted
 
 const MASTER_DB := "user://swm_master.db"
 const SAVES_DIR := "user://saves/"
+const UNIVERSE_VERSION := "3"
 
 
 static func ensure_master_ready(db: Node) -> bool:
@@ -12,9 +13,13 @@ static func ensure_master_ready(db: Node) -> bool:
 	if not db.is_open() or db.get_db_path() != ProjectSettings.globalize_path(MASTER_DB):
 		if not db.open(MASTER_DB):
 			return false
-	if db.count("companies") == 0:
-		var res: Dictionary = SeedGenerator.seed_universe(db, 2026, false)
-		return bool(res.get("ok", false))
+	var cur_ver: String = str(db.get_db_meta("universe_version", ""))
+	if db.count("companies") == 0 or cur_ver != UNIVERSE_VERSION:
+		var res: Dictionary = SeedGenerator.seed_universe(db, 2026, true)
+		if bool(res.get("ok", false)):
+			db.set_db_meta("universe_version", UNIVERSE_VERSION)
+			return true
+		return false
 	return true
 
 

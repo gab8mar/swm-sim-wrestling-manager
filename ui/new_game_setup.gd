@@ -1,8 +1,9 @@
 extends Control
-## Escena 2: Selector de Empresa para Nueva Partida (NewGameSetup.tscn).
+## Escena 2: Selector de Empresa para Nueva Partida (NewGameSetup.tscn) — Fix PC listas + SvR 2011.
 
 var _split: BoxContainer
 var _companies_list: ItemList
+var _error_lbl: Label
 var _comp_name_lbl: Label
 var _stars_lbl: Label
 var _diff_lbl: Label
@@ -26,13 +27,19 @@ func _ready() -> void:
 	var sm := get_node_or_null("/root/SettingsManager")
 	theme = UITheme.build_theme(int(sm.font_size) if sm != null else 16)
 
-	var db := _get_db()
-	if db != null:
-		SaveManager.ensure_master_ready(db)
-
 	_build_ui()
 	resized.connect(_update_layout)
 	_update_layout()
+
+	var db := _get_db()
+	if db == null:
+		_show_db_error("Error interno: autoload DBManager no disponible.")
+		return
+
+	if not SaveManager.ensure_master_ready(db):
+		_show_db_error("Error SQLite: %s" % str(db.get_last_error()))
+		return
+
 	_load_companies()
 
 
@@ -49,13 +56,15 @@ func _build_ui() -> void:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
 	margin.add_theme_constant_override("margin_top", 14)
 	margin.add_theme_constant_override("margin_bottom", 14)
 	add_child(margin)
 
 	var root := VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("separation", 12)
 	margin.add_child(root)
 
@@ -73,13 +82,26 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "NUEVA PARTIDA — ELIGE TU EMPRESA"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", UITheme.COL_ACCENT)
 	top.add_child(title)
 
-	# Contenido central
+	var bar := ColorRect.new()
+	bar.color = UITheme.COL_ACCENT
+	bar.custom_minimum_size = Vector2(0, 3)
+	root.add_child(bar)
+
+	_error_lbl = Label.new()
+	_error_lbl.visible = false
+	_error_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_error_lbl.add_theme_color_override("font_color", UITheme.COL_DANGER)
+	root.add_child(_error_lbl)
+
+	# Contenido central con tamaños mínimos explícitos para escritorio 1280x720 / 1920x1080
 	_split = BoxContainer.new()
+	_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_split.custom_minimum_size = Vector2(640, 420)
 	_split.add_theme_constant_override("separation", 14)
 	root.add_child(_split)
 
@@ -87,20 +109,24 @@ func _build_ui() -> void:
 	var left_p := PanelContainer.new()
 	left_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_p.custom_minimum_size = Vector2(340, 380)
 	_split.add_child(left_p)
 
 	var left_v := VBoxContainer.new()
+	left_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_v.add_theme_constant_override("separation", 8)
 	left_p.add_child(left_v)
 
 	var l_hdr := Label.new()
-	l_hdr.text = "Empresas Disponibles (Local → Mundial)"
+	l_hdr.text = "Empresas Disponibles (1★ Local → 5★ Mundial)"
 	l_hdr.add_theme_color_override("font_color", UITheme.COL_ACCENT)
 	left_v.add_child(l_hdr)
 
 	_companies_list = ItemList.new()
+	_companies_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_companies_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_companies_list.custom_minimum_size = Vector2(260, 220)
+	_companies_list.custom_minimum_size = Vector2(320, 340)
 	_companies_list.item_selected.connect(_on_company_selected)
 	left_v.add_child(_companies_list)
 
@@ -109,10 +135,13 @@ func _build_ui() -> void:
 	right_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_p.size_flags_stretch_ratio = 1.35
+	right_p.custom_minimum_size = Vector2(360, 380)
 	_split.add_child(right_p)
 
 	var right_v := VBoxContainer.new()
-	right_v.add_theme_constant_override("separation", 10)
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_v.add_theme_constant_override("separation", 8)
 	right_p.add_child(right_v)
 
 	_comp_name_lbl = Label.new()
@@ -122,11 +151,11 @@ func _build_ui() -> void:
 	right_v.add_child(_comp_name_lbl)
 
 	_stars_lbl = Label.new()
-	_stars_lbl.add_theme_font_size_override("font_size", 17)
+	_stars_lbl.add_theme_font_size_override("font_size", 16)
 	right_v.add_child(_stars_lbl)
 
 	_diff_lbl = Label.new()
-	_diff_lbl.add_theme_font_size_override("font_size", 17)
+	_diff_lbl.add_theme_font_size_override("font_size", 16)
 	right_v.add_child(_diff_lbl)
 
 	_finances_lbl = Label.new()
@@ -147,8 +176,9 @@ func _build_ui() -> void:
 	right_v.add_child(_roster_toggle_btn)
 
 	_roster_list = ItemList.new()
+	_roster_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_roster_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_roster_list.custom_minimum_size = Vector2(240, 180)
+	_roster_list.custom_minimum_size = Vector2(320, 220)
 	_roster_list.item_activated.connect(_on_roster_wrestler_clicked)
 	_roster_list.item_selected.connect(_on_roster_wrestler_clicked)
 	right_v.add_child(_roster_list)
@@ -163,7 +193,7 @@ func _build_ui() -> void:
 
 	_start_btn = Button.new()
 	_start_btn.text = "EMPEZAR"
-	_start_btn.custom_minimum_size = Vector2(220, 52)
+	_start_btn.custom_minimum_size = Vector2(240, 52)
 	UITheme.apply_accent_button(_start_btn)
 	_start_btn.pressed.connect(_on_start_pressed)
 	bottom.add_child(_start_btn)
@@ -171,21 +201,40 @@ func _build_ui() -> void:
 	_build_wrestler_modal()
 
 
+func _show_db_error(msg: String) -> void:
+	_error_lbl.text = msg
+	_error_lbl.visible = true
+	_start_btn.disabled = true
+
+
 func _load_companies() -> void:
 	_companies_list.clear()
 	var db := _get_db()
 	if db == null or not db.is_open():
+		_show_db_error("La base de datos SQLite no se pudo abrir.")
 		return
 	_cached_companies = db.query(
 		"SELECT * FROM companies ORDER BY CASE tier "
 		+ "WHEN 'LOCAL' THEN 1 WHEN 'PROVINCIAL' THEN 2 WHEN 'NATIONAL' THEN 3 "
 		+ "WHEN 'INTERNATIONAL' THEN 4 ELSE 5 END ASC, id ASC;"
 	)
+	if _cached_companies.is_empty():
+		_show_db_error("No se encontraron empresas en el universo maestro.")
+		return
+
 	for c in _cached_companies:
 		var tier_info := GameCatalog.get_tier_defaults(str(c["tier"]))
 		var stars := GameCatalog.format_stars(int(tier_info.get("stars", 1)))
-		_companies_list.add_item("%s — %s (%s)\n  %s | $%d" % [
-			stars, str(c["name"]), str(c["country"]), GameCatalog.get_tier_label(str(c["tier"])), int(c["budget"])
+		var shows: Array = BrandManager.get_company_brands(db, int(c["id"]))
+		var r_cnt_rows: Array = db.query(
+			"SELECT COUNT(DISTINCT w.id) AS c FROM wrestlers w "
+			+ "INNER JOIN wrestler_brands wb ON wb.wrestler_id = w.id "
+			+ "INNER JOIN brands b ON b.id = wb.brand_id WHERE b.company_id = ?;",
+			[int(c["id"])]
+		)
+		var r_cnt := int(r_cnt_rows[0]["c"]) if not r_cnt_rows.is_empty() else 0
+		_companies_list.add_item("%s  %s (%s)\n  %s • %d shows • %d luchadores • Caja $%d" % [
+			stars, str(c["name"]), str(c["country"]), GameCatalog.get_tier_label(str(c["tier"])), shows.size(), r_cnt, int(c["budget"])
 		])
 
 	if not _cached_companies.is_empty():
@@ -208,6 +257,11 @@ func _on_company_selected(idx: int) -> void:
 	_diff_lbl.text = "Dificultad de Gestión: %s (%s)" % [GameCatalog.format_stars(diff_num), _difficulty_desc(diff_num)]
 
 	_cached_roster = BrandManager.get_company_wrestlers(db, _selected_company_id)
+	var brands := BrandManager.get_company_brands(db, _selected_company_id)
+	var b_names: PackedStringArray = []
+	for b in brands:
+		b_names.append(str(b["name"]))
+
 	var staff_rows: Array = db.query("SELECT COALESCE(SUM(salary), 0) AS s FROM staff WHERE company_id = ?;", [_selected_company_id])
 	var staff_cost := int(staff_rows[0]["s"]) if not staff_rows.is_empty() else 0
 	var roster_cost := 0
@@ -223,14 +277,19 @@ func _on_company_selected(idx: int) -> void:
 	if not _cached_roster.is_empty():
 		avg_pop /= float(_cached_roster.size())
 	var est_fill := clampf((avg_pop * 0.72 + float(comp["prestige"]) * 0.28) / 95.0, 0.2, 0.95)
-	var est_income := int(round(float(venue["capacity"]) * est_fill * float(venue["ticket_price"])))
+	var est_income := int(round(float(venue["capacity"]) * est_fill * float(venue["ticket_price"]))) + int(venue.get("tv_bonus", 0))
 
 	_finances_lbl.text = (
-		"Finanzas:\n"
-		+ "• Presupuesto actual: $%d\n"
-		+ "• Gastos estimados semanales: ~$%d (Elenco + Staff + Gimnasio)\n"
-		+ "• Ingresos estimados por show: ~$%d (%s, aforo %d)"
-	) % [int(comp["budget"]), est_expenses, est_income, str(venue["label"]), int(venue["capacity"])]
+		"Shows (%d): %s\n"
+		+ "Finanzas: Caja $%d | Salarios %s ($%d - $%d)\n"
+		+ "Gastos est./sem: ~$%d | Ingresos est./show: ~$%d (%s)"
+	) % [
+		brands.size(), ", ".join(b_names),
+		int(comp["budget"]),
+		"por lucha" if stars_num <= 2 else "contrato semanal",
+		int(tier_info["salary_min"]), int(tier_info["salary_max"]),
+		est_expenses, est_income, str(venue["label"]),
+	]
 
 	_roster_count_lbl.text = "Cantidad de Superestrellas: %d" % _cached_roster.size()
 	_roster_list.clear()
@@ -265,8 +324,8 @@ func _on_roster_wrestler_clicked(idx: int) -> void:
 	_modal_info.clear()
 	_modal_info.append_text((
 		"[color=#FFE600][b]Información General[/b][/color]\n"
-		+ "Edad: %d años | Rol: %s | Estilo: %s\n"
-		+ "Récord: %d Victorias - %d Derrotas\n"
+		+ "País: %s | Edad: %d años | Rol: %s | Estilo: %s\n"
+		+ "Récord: %d Victorias - %d Derrotas | Salario: $%d\n"
 		+ "Personal: %s | Remate: %s\n\n"
 		+ "[color=#FFE600][b]Atributos[/b][/color]\n"
 		+ "Fuerza: %d | Velocidad: %d | Técnica: %d\n"
@@ -274,11 +333,13 @@ func _on_roster_wrestler_clicked(idx: int) -> void:
 		+ "Popularidad: %d | Felicidad: %d | Lealtad: %d\n\n"
 		+ "[color=#FFE600][b]Historial de Campeonatos (%d reinados)[/b][/color]\n%s"
 	) % [
+		str(w["country"]),
 		int(w["age"]),
 		GameCatalog.get_role_label(str(w["role"])),
 		str(w["fighting_style"]),
 		int(w.get("wins", 0)),
 		int(w.get("losses", 0)),
+		int(w["salary"]),
 		str(w["signature_move"]),
 		str(w["finisher_move"]),
 		int(w["strength"]),
@@ -309,7 +370,7 @@ func _on_start_pressed() -> void:
 func _build_wrestler_modal() -> void:
 	_wrestler_modal = Window.new()
 	_wrestler_modal.title = "Ficha del Luchador"
-	_wrestler_modal.size = Vector2i(520, 520)
+	_wrestler_modal.size = Vector2i(540, 560)
 	_wrestler_modal.visible = false
 	_wrestler_modal.close_requested.connect(func(): _wrestler_modal.hide())
 	add_child(_wrestler_modal)
@@ -332,7 +393,7 @@ func _build_wrestler_modal() -> void:
 	m.add_child(v)
 
 	_modal_doll = PaperDollView.new()
-	_modal_doll.custom_minimum_size = Vector2(150, 150)
+	_modal_doll.custom_minimum_size = Vector2(180, 180)
 	_modal_doll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(_modal_doll)
 
@@ -351,10 +412,10 @@ func _build_wrestler_modal() -> void:
 func _difficulty_desc(diff: int) -> String:
 	match diff:
 		1: return "Fácil (gestión local simple)"
-		2: return "Moderada (expansión regional)"
-		3: return "Desafiante (mercado nacional)"
-		4: return "Difícil (presión y contratos altos)"
-		_: return "Muy Difícil (presión mediática y financiera)"
+		2: return "Moderada (expansión indie)"
+		3: return "Desafiante (TV nacional y rivalidades)"
+		4: return "Difícil (contratos altos y doble show)"
+		_: return "Muy Difícil (3 shows, presión mediática y financiera)"
 
 
 func _get_db() -> Node:
