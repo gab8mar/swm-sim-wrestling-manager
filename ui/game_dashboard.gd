@@ -130,8 +130,12 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 8)
 	margin.add_child(root)
 
-	# --- BARRA SUPERIOR FIJA ---
+	# --- BARRA SUPERIOR FIJA (Estilo SvR 2011) ---
 	var top_panel := PanelContainer.new()
+	var top_sb := UITheme.make_panel_box(UITheme.COL_PANEL, UITheme.COL_BORDER, 6, 12)
+	top_sb.border_width_bottom = 3
+	top_sb.border_color = UITheme.COL_ACCENT
+	top_panel.add_theme_stylebox_override("panel", top_sb)
 	root.add_child(top_panel)
 
 	var top_flow := HFlowContainer.new()
@@ -147,7 +151,7 @@ func _build_ui() -> void:
 	top_flow.add_child(mini_logo)
 
 	_top_company_lbl = Label.new()
-	_top_company_lbl.add_theme_font_size_override("font_size", 18)
+	_top_company_lbl.add_theme_font_size_override("font_size", 21)
 	_top_company_lbl.add_theme_color_override("font_color", UITheme.COL_ACCENT)
 	top_flow.add_child(_top_company_lbl)
 
@@ -484,17 +488,22 @@ func _build_tab_roster() -> void:
 	_nav_tabs.add_child(pad)
 
 	var split := HBoxContainer.new()
+	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 12)
 	pad.add_child(split)
 
 	_roster_list = ItemList.new()
 	_roster_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roster_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_roster_list.custom_minimum_size = Vector2(260, 320)
 	_roster_list.size_flags_stretch_ratio = 0.85
 	_roster_list.item_selected.connect(_on_roster_selected)
 	split.add_child(_roster_list)
 
 	var right_p := PanelContainer.new()
 	right_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_p.size_flags_stretch_ratio = 1.4
 	split.add_child(right_p)
 
