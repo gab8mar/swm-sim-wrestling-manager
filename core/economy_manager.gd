@@ -3,11 +3,11 @@ extends RefCounted
 ## Motor financiero: pagos por lucha, gimnasio, boletos, robo de talento y juicios.
 
 const VENUE_TIERS := {
-	"LOCAL": {"capacity": 400, "ticket_price": 12, "label": "Local / Bodega"},
-	"PROVINCIAL": {"capacity": 1200, "ticket_price": 20, "label": "Arena Regional"},
-	"NATIONAL": {"capacity": 6000, "ticket_price": 35, "label": "Coliseo Nacional"},
-	"INTERNATIONAL": {"capacity": 15000, "ticket_price": 50, "label": "Estadio Internacional"},
-	"WORLD": {"capacity": 35000, "ticket_price": 70, "label": "Megadomo Mundial"},
+	"LOCAL": {"capacity": 400, "ticket_price": 12, "tv_bonus": 0, "label": "Local / Bodega"},
+	"PROVINCIAL": {"capacity": 1400, "ticket_price": 22, "tv_bonus": 0, "label": "Arena Regional"},
+	"NATIONAL": {"capacity": 6500, "ticket_price": 38, "tv_bonus": 35000, "label": "Coliseo Nacional"},
+	"INTERNATIONAL": {"capacity": 18000, "ticket_price": 55, "tv_bonus": 160000, "label": "Estadio Internacional"},
+	"WORLD": {"capacity": 48000, "ticket_price": 85, "tv_bonus": 1100000, "label": "Megadomo Mundial"},
 }
 
 
@@ -139,12 +139,16 @@ static func calculate_ticket_sales(company: Dictionary, card_matches: Array, wre
 	var draw_score: float = (weighted_sum / maxf(total_weight, 1.0)) * 0.72 + prestige * 0.28
 	var fill_rate: float = clampf(draw_score / 95.0, 0.15, 1.0)
 	var tickets_sold: int = int(round(float(capacity) * fill_rate))
-	var revenue: int = tickets_sold * ticket_price
+	var ticket_revenue: int = tickets_sold * ticket_price
+	var tv_bonus: int = int(venue.get("tv_bonus", 0))
+	var revenue: int = ticket_revenue + tv_bonus
 	return {
 		"tickets_sold": tickets_sold,
 		"capacity": capacity,
 		"fill_rate": fill_rate,
 		"ticket_price": ticket_price,
+		"ticket_revenue": ticket_revenue,
+		"tv_bonus": tv_bonus,
 		"revenue": revenue,
 		"draw_score": draw_score,
 	}
