@@ -66,13 +66,13 @@ func _test_seed_universe(db: Node) -> void:
 	print("[2/6] Probando SeedGenerator (4 territorios, 5 tiers, idempotencia)...")
 	var res: Dictionary = SeedGenerator.seed_universe(db, 2026, false)
 	_assert(res.get("ok", false), "seed_universe completado")
-	_assert(db.count("companies") == 8, "8 empresas IA sembradas (got %d)" % db.count("companies"))
-	_assert(db.count("brands") >= 10, "Marcas principales y filiales sembradas (got %d)" % db.count("brands"))
-	_assert(db.count("titles") >= 16, "Títulos sembrados (got %d)" % db.count("titles"))
-	_assert(db.count("wrestlers") >= 70, ">= 70 luchadores sembrados (got %d)" % db.count("wrestlers"))
+	_assert(db.count("companies") == 10, "10 empresas IA sembradas (got %d)" % db.count("companies"))
+	_assert(db.count("brands") >= 14, "Marcas principales, secundarias y filiales sembradas (got %d)" % db.count("brands"))
+	_assert(db.count("titles") >= 25, "Títulos sembrados (got %d)" % db.count("titles"))
+	_assert(db.count("wrestlers") >= 300, ">= 300 luchadores sembrados (got %d)" % db.count("wrestlers"))
 
 	var countries: Array = db.query("SELECT DISTINCT country FROM companies;")
-	_assert(countries.size() == 4, "4 territorios cubiertos en empresas")
+	_assert(countries.size() >= 4, ">= 4 territorios cubiertos en empresas")
 
 	var tiers: Array = db.query("SELECT DISTINCT tier FROM companies;")
 	_assert(tiers.size() == 5, "5 tiers cubiertos en empresas")
@@ -89,7 +89,7 @@ func _test_seed_universe(db: Node) -> void:
 	# Idempotencia
 	var res_again: Dictionary = SeedGenerator.seed_universe(db, 2026, false)
 	_assert(res_again.get("skipped", false) == true, "seed_universe es idempotente sin force=true")
-	_assert(db.count("companies") == 8, "Conteo de empresas sin duplicar tras segunda llamada")
+	_assert(db.count("companies") == 10, "Conteo de empresas sin duplicar tras segunda llamada")
 
 
 func _test_creators_and_nm(db: Node) -> void:

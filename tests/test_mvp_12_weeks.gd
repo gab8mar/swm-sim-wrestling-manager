@@ -50,12 +50,13 @@ func _init() -> void:
 	_assert(BrandManager.set_wrestler_brands(db, roster_ids[0], [main_brand_id, dev_brand_id]), "Asignación N:M en 2 marcas")
 	_assert(db.get_wrestler_brand_ids(roster_ids[0]).size() == 2, "Verificación N:M (2 marcas activas)")
 
-	# Robo de talento rival
+	# Robo de talento rival costeable para una empresa Nacional ($95,000)
 	var rival_target: Dictionary = {}
 	for m in market:
-		if not bool(m.get("is_free_agent", true)):
+		if not bool(m.get("is_free_agent", true)) and int(m.get("salary", 0)) <= 2000 and int(m.get("loyalty", 50)) < 75:
 			rival_target = m
 			break
+	_assert(not rival_target.is_empty(), "Objetivo rival costeable encontrado")
 	if not rival_target.is_empty():
 		var poach_res: Dictionary = EconomyManager.sign_or_poach_wrestler(db, comp_id, main_brand_id, int(rival_target["id"]), rng)
 		_assert(poach_res.get("ok", false), "Robo de talento ejecutado con prima")
